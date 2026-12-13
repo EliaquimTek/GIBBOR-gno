@@ -9,6 +9,8 @@
 # Keys (OWNER=ana, GUARDIAN=luis, DEVICE=device by default) must exist in
 # gnokey's keybase (GNOKEY_HOME, default ~/.config/gno) with an empty password,
 # and be funded (https://faucet.gno.land). Use demo-only keys, never real ones.
+# VIDEO_FILE=clip.mp4 anchors that real file's SHA-256 as the incident video,
+# so it can be checked later in the verifier.
 set -euo pipefail
 
 : "${PKG:=gno.land/r/dev/gibbor}"
@@ -66,7 +68,8 @@ ID=$(curl -s "$REMOTE" -H 'content-type: application/json' \
   | grep -o '"Data": *"[^"]*"' | cut -d'"' -f4 | base64 -d | grep -o 'incidents\\":[0-9]*' | grep -o '[0-9]*$')
 echo "incident id = $ID"
 
-call "$DEVICE"   AttachEvidence "$ID" video "$(sha "rear-camera-clip-$SALT")" "rear camera, 42 s"
+if [[ -n "${VIDEO_FILE:-}" ]]; then VIDEO_HASH=$(sha256sum "$VIDEO_FILE" | cut -d' ' -f1); else VIDEO_HASH=$(sha "rear-camera-clip-$SALT"); fi
+call "$DEVICE"   AttachEvidence "$ID" video "$VIDEO_HASH" "rear camera, 42 s"
 call "$DEVICE"   AttachEvidence "$ID" audio "$(sha "microphone-$SALT")" "microphone, 42 s"
 call "$GUARDIAN" Acknowledge "$ID" "On my way, 4 min. Calling you now."
 call "$OWNER"    RevealLocation "$ID" "$LAT" "$LON" "$SALT"

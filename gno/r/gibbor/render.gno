@@ -495,6 +495,9 @@ func plainName(a address) string {
 func alertFor(inc *Incident) string {
 	switch inc.Status {
 	case StatusActive:
+		if len(inc.Timeline) > 0 && strings.Contains(inc.Timeline[0].Text, "missed safe-walk check-in") {
+			return "> [!CAUTION] SOS active · missed check-in\n> A guardian raised this SOS " + fmtAgo(inc.Created) + " because the person never checked in from a safe walk. No guardian has answered yet.\n\n"
+		}
 		return "> [!CAUTION] SOS active\n> This person asked for help " + fmtAgo(inc.Created) + ". No guardian has answered yet.\n\n"
 	case StatusAcknowledged:
 		return "> [!WARNING] Help on the way\n> " + strconv.Itoa(len(inc.Responders)) + " guardian(s) answered. The incident stays open until the person marks themselves safe.\n\n"

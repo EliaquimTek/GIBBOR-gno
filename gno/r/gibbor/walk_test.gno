@@ -90,6 +90,8 @@ func TestSafeWalkEscalation(cur realm, t *testing.T) {
 	uassert.Equal(t, WalkEscalated, w.State())
 	uassert.True(t, w.Incident == 1)
 
+	uassert.True(t, strings.Contains(Render("incident/1"), "missed check-in"))
+
 	// the SOS shows up in bob's inbox and the walk left the watch list
 	uassert.Equal(t, 1, len(inboxFor(bob, true)))
 	uassert.Equal(t, 0, len(watchFor(bob)))

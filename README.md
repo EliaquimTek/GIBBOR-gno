@@ -2,9 +2,13 @@
 
 > One press — on your phone, on a $4 Bluetooth panic button, or right on gnoweb — and **your guardians are alerted, your location is sealed, and every second of audio and video you record is fingerprinted on Gno.land.** Nobody can delete it. Nobody can quietly edit it. Not even us.
 
-**Live realm:** `https://onyx.testnets.gno.land/r/<your-address>/gibbor` *(fill in after deploy)*
-**Web app:** `https://<you>.github.io/gibbor/` *(fill in after deploy)*
-**Demo video:** *(link)*
+| | |
+|---|---|
+| **Realm (mainnet)** | `gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor` · *deploying Dec 16–17* |
+| **Realm (Onyx testnet)** | [onyx.testnets.gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor](https://onyx.testnets.gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor) |
+| **Package** | `gno.land/p/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/evidence` |
+| **Web app** | [eliaquimtek.github.io/GIBBOR-gno](https://eliaquimtek.github.io/GIBBOR-gno/) |
+| **Demo video** | *coming soon* |
 
 ---
 

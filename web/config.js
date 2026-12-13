@@ -21,7 +21,7 @@ export const NETWORKS = {
     chainId: "onyx-1",
     rpc: "https://rpc.onyx.testnets.gno.land:443",
     gnoweb: "https://onyx.testnets.gno.land",
-    pkgPath: "gno.land/r/REPLACE_WITH_YOUR_ADDRESS/gibbor", // @testnet
+    pkgPath: "gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor", // @testnet
   },
 };
 

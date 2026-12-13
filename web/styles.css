@@ -79,7 +79,11 @@ input {
   width: 100%; background: var(--panel); color: var(--text);
   border: 1px solid var(--line); border-radius: 10px; padding: .65rem .8rem; font: inherit;
 }
-input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+select {
+  background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 10px; padding: .65rem .8rem; font: inherit;
+}
+input:focus, select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 .check input { width: auto; margin-top: .25rem; }
 
 .btn {
@@ -89,7 +93,7 @@ input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 }
 .btn:disabled { opacity: .5; cursor: progress; }
 .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
-.btn-danger { background: var(--red); color: #fff; }
+.btn-danger { background: var(--red-deep); color: #fff; }
 .btn-ok { background: var(--green); color: #062313; }
 
 .row { display: flex; gap: .5rem; align-items: center; margin-top: .6rem; }
@@ -101,7 +105,15 @@ input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 .pill { font-size: .8rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--panel-2); }
 .pill.active { background: rgba(255, 59, 71, .18); color: #ff8a92; }
 .pill.help_coming { background: rgba(255, 176, 32, .18); color: var(--amber); }
-.pill.safe { background: rgba(47, 209, 122, .16); color: var(--green); }
+.pill.safe, .pill.arrived { background: rgba(47, 209, 122, .16); color: var(--green); }
+.pill.on_the_way { background: rgba(90, 169, 255, .16); color: var(--blue); }
+.pill.overdue, .pill.escalated { background: rgba(255, 59, 71, .18); color: #ff8a92; }
+
+.walk { max-width: 520px; margin: 1.2rem auto; }
+.walk-clock { margin: .3rem 0 0; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+.walk-clock b { font-size: 2.2rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.walk.overdue { border-color: rgba(255, 59, 71, .6); }
+.walk.overdue .walk-clock b { color: #ff8a92; }
 
 .steps { list-style: none; padding: 0; margin: .4rem 0; }
 .steps li { padding: .3rem 0 .3rem 1.8rem; position: relative; color: var(--muted); }

@@ -184,6 +184,67 @@ async function raiseSOS() {
   }
 }
 
+// ───────────────────────── safe walk ─────────────────────────
+
+// Seals the current position like the SOS does; returns "" when not shared.
+async function sealPosition() {
+  if (!$("#sos-loc").checked) return "";
+  const pos = await getPosition();
+  if (!pos) return "";
+  const salt = randomSalt();
+  const commit = await sha256Hex(locationPreimage(pos.lat, pos.lon, salt));
+  secrets.save(commit, { ...pos, salt });
+  return commit;
+}
+
+async function refreshWalk(me) {
+  const card = $("#walk-card");
+  if (!state.address) {
+    state.walk = null;
+    $("#walk-form").classList.remove("hidden");
+    $("#walk-run").classList.add("hidden");
+    $("#walk-status").classList.add("hidden");
+    card.classList.remove("overdue");
+    return;
+  }
+  me = me || (await qjson(`UserJSON(${gstr(state.address)})`));
+  const w = me.walk;
+  // The countdown uses this device's clock; the realm enforces the deadline
+  // with block time, so a small drift only changes what is displayed.
+  state.walk = w || null;
+  $("#walk-form").classList.toggle("hidden", !!w);
+  $("#walk-run").classList.toggle("hidden", !w);
+  $("#walk-status").classList.toggle("hidden", !w);
+  if (w) {
+    $("#walk-open").href = gnowebUrl(`:walk/${w.id}`);
+    $("#walk-due").textContent = `check in by ${new Date(w.due * 1000).toLocaleTimeString([], { timeStyle: "short" })}${w.note ? " · " + w.note : ""}`;
+  }
+  tickWalk();
+}
+
+function tickWalk() {
+  const w = state.walk;
+  if (!w) return;
+  const left = Math.round(w.due - Date.now() / 1000);
+  const overdue = left < 0;
+  const s = Math.abs(left);
+  const clock = `${overdue ? "+" : ""}${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  $("#walk-left").textContent = clock;
+  const st = $("#walk-status");
+  st.className = "pill " + (overdue ? "overdue" : "on_the_way");
+  st.textContent = overdue ? "Overdue · guardians can escalate" : "On the way";
+  $("#walk-card").classList.toggle("overdue", overdue);
+}
+
+async function startWalk(minutes, note) {
+  if (!state.connected && !(await connect())) throw new Error("connect Adena to start a walk");
+  const commit = await sealPosition();
+  await call("StartWalk", [minutes, commit, note]);
+  toast(`Safe walk started. Check in within ${minutes} min.`);
+  $("#walk-note").value = "";
+  await refreshWalk();
+}
+
 // ───────────────────────── recording ─────────────────────────
 
 let rec = null;
@@ -289,10 +350,30 @@ async function refreshInbox() {
     $("#inbox").innerHTML = `<li class="empty">Connect Adena to see the SOS of people you protect.</li>`;
     return;
   }
-  const [list, me] = await Promise.all([qjson(`InboxJSON(${gstr(state.address)})`), qjson(`UserJSON(${gstr(state.address)})`)]);
+  const [list, me, watch] = await Promise.all([
+    qjson(`InboxJSON(${gstr(state.address)})`),
+    qjson(`UserJSON(${gstr(state.address)})`),
+    qjson(`WatchJSON(${gstr(state.address)})`).catch(() => []),
+  ]);
+  const overdue = watch.filter((w) => w.state === "overdue");
+  $("#watch").innerHTML = watch.length
+    ? watch.map((w) => {
+        const name = esc(w.alias || short(w.owner));
+        const when = new Date(w.due * 1000).toLocaleTimeString([], { timeStyle: "short" });
+        return w.state === "overdue"
+          ? `<li><span class="who"><b>⏰ ${name} missed a check-in</b><span class="small muted">was due ${when}${w.note ? " · " + esc(w.note) : ""}. Try to reach them first.</span></span><button class="btn btn-danger" data-escalate="${esc(w.owner)}">Escalate to SOS</button></li>`
+          : `<li><span class="who"><b>🚶 ${name} is on the way</b><span class="small muted">check-in due ${when}${w.note ? " · " + esc(w.note) : ""}</span></span><span class="pill on_the_way">On the way</span></li>`;
+      }).join("")
+    : `<li class="empty">Nobody you protect is on a safe walk.</li>`;
+  if (state.inboxPrimed) {
+    for (const w of overdue) {
+      if (!state.lastOverdue?.has(w.id)) notify(`⏰ ${w.alias || short(w.owner)} missed a safe-walk check-in`, "Open Gibbor: you can escalate it to an SOS");
+    }
+  }
+  state.lastOverdue = new Set(overdue.map((w) => w.id));
   const badge = $("#inbox-badge");
-  badge.textContent = list.length;
-  badge.classList.toggle("hidden", !list.length);
+  badge.textContent = list.length + overdue.length;
+  badge.classList.toggle("hidden", !(list.length + overdue.length));
   $("#inbox").innerHTML = list.length
     ? list.map((i) => `<li><span class="who"><b>🚨 ${esc(i.alias || short(i.owner))} needs help · #${i.id}</b><span class="small muted">${fmtTime(i.created)} · ${esc(i.note || "no note")}</span></span><button class="btn btn-danger" data-open="${i.id}">Respond</button></li>`).join("")
     : `<li class="empty">All quiet. Nobody you protect needs help.</li>`;
@@ -310,7 +391,7 @@ async function refreshInbox() {
 async function refreshBoard() {
   const [stats, recent] = await Promise.all([qjson("StatsJSON()"), qjson("RecentJSON(20)")]);
   $("#stats").innerHTML = [
-    [stats.open, "SOS open now"], [stats.incidents, "incidents"], [stats.anchored, "files sealed"], [stats.responses, "guardian answers"], [stats.people, "people"],
+    [stats.open, "SOS open now"], [stats.incidents, "incidents"], [stats.anchored, "files sealed"], [stats.responses, "guardian answers"], [stats.walks_running ?? 0, "safe walks now"], [stats.people, "people"],
   ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
   $("#board").innerHTML = recent.length
     ? recent.map((i) => `<li><span class="who"><b>#${i.id} · ${esc(i.alias || short(i.owner))}</b><span class="small muted">${fmtTime(i.created)} · ${i.evidence_count} file(s) · ${i.responders} answer(s)${i.location_revealed ? " · 📍 revealed" : i.location_sealed ? " · 🔒 location sealed" : ""}</span></span><span class="pill ${i.status}">${statusLabel(i.status)}</span><button class="btn btn-ghost" data-open="${i.id}">Open</button></li>`).join("")
@@ -389,7 +470,7 @@ function route() {
 async function refreshAll() {
   const tab = (location.hash || "#sos").slice(1);
   try {
-    if (tab === "sos") await refreshLive();
+    if (tab === "sos") await Promise.all([refreshLive(), refreshWalk()]);
     if (tab === "circle") await refreshCircle();
     if (tab === "board") await refreshBoard();
     if (state.address) await refreshInbox();
@@ -422,6 +503,20 @@ function bind() {
     toast("Location revealed and verified on chain.");
     await refreshLive();
   }));
+  $("#walk-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    withBusy(e.submitter, () => startWalk(Number($("#walk-min").value), $("#walk-note").value.trim()));
+  });
+  $("#walk-in").addEventListener("click", (e) => withBusy(e.target, async () => {
+    await call("CheckIn", ["Arrived safely"]);
+    toast("Checked in. Your guardians can see you arrived.");
+    await refreshWalk();
+  }));
+  $("#walk-ext").addEventListener("click", (e) => withBusy(e.target, async () => {
+    await call("ExtendWalk", [10]);
+    toast("10 more minutes.");
+    await refreshWalk();
+  }));
   $("#alias-form").addEventListener("submit", (e) => { e.preventDefault(); withBusy(e.submitter, async () => { await call("SetAlias", [$("#alias").value.trim()]); toast("Saved."); refreshCircle(); }); });
   $("#guardian-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -436,6 +531,15 @@ function bind() {
   document.addEventListener("click", (e) => {
     const rm = e.target.closest("[data-remove]");
     if (rm) withBusy(rm, async () => { await call("RemoveGuardian", [rm.dataset.remove]); toast("Removed."); refreshCircle(); });
+    const esc8 = e.target.closest("[data-escalate]");
+    if (esc8) withBusy(esc8, async () => {
+      if (!confirm("Raise an SOS for this person now? Everyone in their circle will see it.")) return;
+      await call("EscalateWalk", [esc8.dataset.escalate]);
+      toast("SOS raised. Their circle has been alerted.");
+      const inbox = await qjson(`InboxJSON(${gstr(state.address)})`);
+      await refreshInbox();
+      if (inbox[0]) openIncident(inbox[0].id);
+    });
     const op = e.target.closest("[data-open]");
     if (op) { e.preventDefault(); openIncident(op.dataset.open).catch((err) => toast(err.message, true)); }
   });
@@ -490,3 +594,4 @@ renderWallet();
 bind();
 route();
 setInterval(refreshAll, CONFIG.pollMs);
+setInterval(tickWalk, 1000);

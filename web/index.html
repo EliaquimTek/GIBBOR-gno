@@ -51,6 +51,34 @@
       <label class="check"><input type="checkbox" id="sos-loc" checked /> Seal my GPS position (salted SHA-256 — only you can reveal it)</label>
       <label class="check"><input type="checkbox" id="sos-rec" checked /> Record video + audio after the SOS</label>
 
+      <div class="card walk" id="walk-card">
+        <div class="live-head">
+          <h2>Safe walk</h2>
+          <span class="pill hidden" id="walk-status"></span>
+        </div>
+        <p class="muted small" id="walk-help">Walking somewhere alone? Set a timer. If you don't check in, your guardians see you overdue and can raise the SOS for you, even if your phone is gone.</p>
+        <form id="walk-form" class="row wrap">
+          <select id="walk-min" aria-label="Minutes until check-in">
+            <option value="10">10 min</option>
+            <option value="20" selected>20 min</option>
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+            <option value="60">1 hour</option>
+            <option value="120">2 hours</option>
+          </select>
+          <input id="walk-note" maxlength="280" placeholder="Library to the bus stop (public, optional)" />
+          <button class="btn">Start safe walk</button>
+        </form>
+        <div id="walk-run" class="hidden">
+          <p class="walk-clock"><b id="walk-left">--:--</b> <span class="muted small" id="walk-due"></span></p>
+          <div class="row">
+            <button class="btn btn-ok" id="walk-in">I arrived</button>
+            <button class="btn btn-ghost" id="walk-ext">+10 min</button>
+            <a class="btn btn-ghost" id="walk-open" target="_blank" rel="noopener">Open on gnoweb ↗</a>
+          </div>
+        </div>
+      </div>
+
       <div id="live" class="card hidden">
         <div class="live-head">
           <h2 id="live-title">Incident</h2>
@@ -115,6 +143,8 @@
       <p class="muted">Open SOS from the people who trust you. Keep this tab open to get a browser notification.</p>
       <button class="btn btn-ghost" id="notif">Enable notifications</button>
       <ul class="list" id="inbox"></ul>
+      <h2>Safe walks you are watching</h2>
+      <ul class="list" id="watch"></ul>
       <h2>You protect</h2>
       <ul class="list" id="protecting"></ul>
     </section>

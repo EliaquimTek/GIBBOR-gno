@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="description" content="Gibbor — one-press SOS on Gno.land. Guardians alerted, location sealed, evidence fingerprinted forever." />
+  <title>Gibbor · Your SOS, witnessed by the chain</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#sos" aria-label="Gibbor home">
+      <img src="icon.svg" alt="" width="28" height="28" />
+      <span>Gibbor</span>
+    </a>
+    <span class="net" id="net">…</span>
+    <button class="btn btn-ghost" id="connect">Connect Adena</button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <a href="#sos" data-tab="sos" class="active">SOS</a>
+    <a href="#circle" data-tab="circle">My circle</a>
+    <a href="#inbox" data-tab="inbox">Inbox <span class="badge hidden" id="inbox-badge">0</span></a>
+    <a href="#verify" data-tab="verify">Verify</a>
+    <a href="#board" data-tab="board">Live board</a>
+  </nav>
+
+  <main>
+    <!-- ───────────── SOS ───────────── -->
+    <section id="tab-sos" class="tab active">
+      <div class="hero">
+        <h1>Your SOS, witnessed by the chain.</h1>
+        <p class="muted">Hold the button for 2 seconds. Your guardians are alerted, your position is sealed (not published), and your camera starts recording. Every file gets fingerprinted on Gno.land.</p>
+      </div>
+
+      <div class="sos-wrap">
+        <button class="sos" id="sos-btn" aria-label="Hold to raise an SOS">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" /></svg>
+          <span class="sos-label">SOS</span>
+          <span class="sos-hint">hold 2 s</span>
+        </button>
+      </div>
+
+      <label class="note-field">
+        <span>Optional public note</span>
+        <input id="sos-note" maxlength="280" placeholder="e.g. walking home · taxi plate ABC-123" />
+      </label>
+      <label class="check"><input type="checkbox" id="sos-loc" checked /> Seal my GPS position (salted SHA-256 — only you can reveal it)</label>
+      <label class="check"><input type="checkbox" id="sos-rec" checked /> Record video + audio after the SOS</label>
+
+      <div id="live" class="card hidden">
+        <div class="live-head">
+          <h2 id="live-title">Incident</h2>
+          <span class="pill" id="live-status"></span>
+        </div>
+        <ol class="steps" id="live-steps"></ol>
+        <div class="rec hidden" id="rec">
+          <video id="rec-preview" playsinline muted></video>
+          <div class="rec-bar">
+            <span class="dot"></span><span id="rec-time">00:00</span>
+            <button class="btn btn-danger" id="rec-stop">Stop &amp; seal</button>
+          </div>
+        </div>
+        <h3>Timeline</h3>
+        <ul class="timeline" id="live-timeline"></ul>
+        <div class="row">
+          <button class="btn btn-ok" id="live-safe">I'm safe</button>
+          <button class="btn btn-ghost" id="live-reveal">Reveal location</button>
+          <a class="btn btn-ghost" id="live-open" target="_blank" rel="noopener">Open on gnoweb ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── Circle ───────────── -->
+    <section id="tab-circle" class="tab">
+      <h1>My circle of trust</h1>
+      <p class="muted">Guardians see your SOS in their inbox the instant it is on chain, and can answer it. Only you can close an SOS.</p>
+      <div class="card">
+        <h2>Profile</h2>
+        <form id="alias-form" class="row">
+          <input id="alias" maxlength="32" placeholder="Public nickname (optional)" />
+          <button class="btn">Save</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Guardians <span class="muted small" id="g-count"></span></h2>
+        <ul class="list" id="guardians"></ul>
+        <form id="guardian-form" class="row wrap">
+          <input id="g-addr" placeholder="g1… address" required />
+          <input id="g-label" maxlength="64" placeholder="Label (Mom, Roommate…)" />
+          <button class="btn">Add guardian</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>My incidents</h2>
+        <ul class="list" id="my-incidents"></ul>
+      </div>
+      <div class="card">
+        <h2>Device relayer</h2>
+        <p class="muted small">Authorise the key of the Gibbor Android app / ESP32 panic-button back-end. It can raise SOS and seal evidence for you, never change your guardians.</p>
+        <p id="relayer-now" class="mono small"></p>
+        <form id="relayer-form" class="row">
+          <input id="relayer" placeholder="Relayer g1… address" />
+          <button class="btn">Authorise</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ───────────── Inbox ───────────── -->
+    <section id="tab-inbox" class="tab">
+      <h1>Guardian inbox</h1>
+      <p class="muted">Open SOS from the people who trust you. Keep this tab open to get a browser notification.</p>
+      <button class="btn btn-ghost" id="notif">Enable notifications</button>
+      <ul class="list" id="inbox"></ul>
+      <h2>You protect</h2>
+      <ul class="list" id="protecting"></ul>
+    </section>
+
+    <!-- ───────────── Verify ───────────── -->
+    <section id="tab-verify" class="tab">
+      <h1>Verify a file</h1>
+      <p class="muted">Drop a video, audio, photo or document. Its SHA-256 is computed <strong>in your browser</strong> — the file is never uploaded — and checked against Gno.land.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="file" hidden />
+        <span class="drop-icon">⬇</span>
+        <span>Drop a file here or <u>choose one</u></span>
+      </label>
+      <div id="verify-result"></div>
+    </section>
+
+    <!-- ───────────── Board ───────────── -->
+    <section id="tab-board" class="tab">
+      <h1>Live board</h1>
+      <div class="stats" id="stats"></div>
+      <ul class="list" id="board"></ul>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button class="modal-x" id="modal-x" aria-label="Close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <footer>
+    Gibbor is an independent open-source project on Gno.land. In an emergency, also call your local emergency number.
+    · <a id="realm-link" target="_blank" rel="noopener">Realm on gnoweb</a>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

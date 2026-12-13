@@ -1,13 +1,41 @@
-// Network configuration. Every value can be overridden from the URL, e.g.
+// Network configuration.
+//
+//   index.html                → mainnet (gnoland-1), the default
+//   index.html?net=testnet    → Onyx testnet (onyx-1)
 //   index.html?rpc=http://127.0.0.1:26657&chain=dev&pkg=gno.land/r/dev/gibbor&web=http://127.0.0.1:8888
-// which is how the local gnodev demo runs.
+//                             → local gnodev
+//
+// scripts/deploy.sh fills in the package paths after each deploy.
 const params = new URLSearchParams(location.search);
 
+export const NETWORKS = {
+  mainnet: {
+    label: "Mainnet",
+    chainId: "gnoland-1",
+    rpc: "https://rpc.gno.land:443",
+    gnoweb: "https://gno.land",
+    pkgPath: "gno.land/r/REPLACE_WITH_YOUR_ADDRESS/gibbor", // @mainnet
+  },
+  testnet: {
+    label: "Testnet",
+    chainId: "onyx-1",
+    rpc: "https://rpc.onyx.testnets.gno.land:443",
+    gnoweb: "https://onyx.testnets.gno.land",
+    pkgPath: "gno.land/r/REPLACE_WITH_YOUR_ADDRESS/gibbor", // @testnet
+  },
+};
+
+const deployed = (n) => !NETWORKS[n].pkgPath.includes("REPLACE_WITH");
+const wanted = params.get("net");
+const netName = NETWORKS[wanted] ? wanted : deployed("mainnet") ? "mainnet" : "testnet";
+const net = NETWORKS[netName];
+
 export const CONFIG = {
-  chainId: params.get("chain") || "onyx-1",
-  rpc: params.get("rpc") || "https://rpc.onyx.testnets.gno.land:443",
-  // Replaced by scripts/deploy.sh with the real deploy path.
-  pkgPath: params.get("pkg") || "gno.land/r/REPLACE_WITH_YOUR_ADDRESS/gibbor",
-  gnoweb: params.get("web") || "https://onyx.testnets.gno.land",
+  network: params.get("chain") ? "custom" : netName,
+  label: params.get("chain") ? params.get("chain") : net.label,
+  chainId: params.get("chain") || net.chainId,
+  rpc: params.get("rpc") || net.rpc,
+  pkgPath: params.get("pkg") || net.pkgPath,
+  gnoweb: params.get("web") || net.gnoweb,
   pollMs: 4000,
 };

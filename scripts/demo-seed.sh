@@ -2,19 +2,22 @@
 # Plays a full Gibbor emergency on a chain, end to end, with gnokey.
 # Useful to seed a fresh deployment before recording the demo video.
 #
-#   OWNER=alice GUARDIAN=guardian DEVICE=device \
-#   PKG=gno.land/r/<addr>/gibbor REMOTE=https://rpc.onyx.testnets.gno.land:443 CHAINID=onyx-1 \
-#   ./scripts/demo-seed.sh
+#   PKG=gno.land/r/<addr>/gibbor NET=testnet ./scripts/demo-seed.sh
+#   PKG=gno.land/r/dev/gibbor ./scripts/demo-seed.sh          # local gnodev
 #
-# Keys must exist in gnokey's keybase (GNOKEY_HOME, default ~/.config/gno) with
-# an empty password, and be funded (https://faucet.gno.land).
+# Keys (OWNER=ana, GUARDIAN=luis, DEVICE=device by default) must exist in
+# gnokey's keybase (GNOKEY_HOME, default ~/.config/gno) with an empty password,
+# and be funded (https://faucet.gno.land). Use demo-only keys, never real ones.
 set -euo pipefail
 
 : "${PKG:=gno.land/r/dev/gibbor}"
-: "${REMOTE:=http://127.0.0.1:26657}"
-: "${CHAINID:=dev}"
-: "${OWNER:=alice}"
-: "${GUARDIAN:=guardian}"
+case "${NET:-local}" in
+  mainnet) : "${REMOTE:=https://rpc.gno.land:443}" "${CHAINID:=gnoland-1}" ;;
+  testnet) : "${REMOTE:=https://rpc.onyx.testnets.gno.land:443}" "${CHAINID:=onyx-1}" ;;
+  *)       : "${REMOTE:=http://127.0.0.1:26657}" "${CHAINID:=dev}" ;;
+esac
+: "${OWNER:=ana}"
+: "${GUARDIAN:=luis}"
 : "${DEVICE:=device}"
 : "${GNOKEY:=gnokey}"
 HOME_FLAG=()

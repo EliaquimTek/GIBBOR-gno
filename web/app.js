@@ -311,7 +311,8 @@ async function refreshLive() {
   st.textContent = statusLabel(inc.status);
   $("#live-open").href = gnowebUrl(`:incident/${inc.id}`);
   const tl = inc.timeline || [];
-  $("#live-timeline").innerHTML = tl.map((e) => `<li class="k-${e.kind}"><span class="when">${fmtTime(e.time)} · block ${e.height}</span><br>${esc(actorLabel(e, inc))} — ${esc(e.text)}</li>`).join("");
+  const guardians = (await qjson(`UserJSON(${gstr(inc.owner)})`).catch(() => ({}))).guardians || [];
+  $("#live-timeline").innerHTML = tl.map((e) => `<li class="k-${e.kind}"><span class="when">${fmtTime(e.time)} · block ${e.height}</span><br>${esc(actorLabel(e, inc, guardians))} — ${esc(e.text)}</li>`).join("");
   if (tl.length > state.lastTimelineLen && state.lastTimelineLen && tl[tl.length - 1].kind === "ack") {
     navigator.vibrate?.([200, 100, 200]);
     toast("🙋 A guardian answered: " + tl[tl.length - 1].text);
@@ -401,7 +402,8 @@ async function refreshBoard() {
 async function openIncident(id) {
   const inc = await qjson(`IncidentJSON(${gstr(id)})`);
   if (!inc.found) return toast("Incident not found", true);
-  const isGuardian = state.address && (await qjson(`UserJSON(${gstr(inc.owner)})`)).guardians?.some((g) => g.address === state.address);
+  const guardians = (await qjson(`UserJSON(${gstr(inc.owner)})`)).guardians || [];
+  const isGuardian = state.address && guardians.some((g) => g.address === state.address);
   const open = inc.status !== "safe";
   $("#modal-body").innerHTML = `
     <div class="live-head"><h2>Incident #${inc.id} · ${esc(inc.alias || short(inc.owner))}</h2><span class="pill ${inc.status}">${statusLabel(inc.status)}</span></div>
@@ -412,7 +414,7 @@ async function openIncident(id) {
       <dt>Evidence</dt><dd>${(inc.evidence || []).map((e) => `${esc(e.kind)} <span class="mono small">${e.hash.slice(0, 16)}…</span>`).join("<br>") || "none yet"}</dd>
     </dl>
     <h3>Timeline</h3>
-    <ul class="timeline">${(inc.timeline || []).map((e) => `<li class="k-${e.kind}"><span class="when">${fmtTime(e.time)} · block ${e.height}</span><br>${esc(actorLabel(e, inc))} — ${esc(e.text)}</li>`).join("")}</ul>
+    <ul class="timeline">${(inc.timeline || []).map((e) => `<li class="k-${e.kind}"><span class="when">${fmtTime(e.time)} · block ${e.height}</span><br>${esc(actorLabel(e, inc, guardians))} — ${esc(e.text)}</li>`).join("")}</ul>
     ${open && isGuardian ? `<form id="ack-form" class="row wrap"><input id="ack-msg" maxlength="280" placeholder="On my way · Called 911 · Calling you now" /><button class="btn btn-danger">Answer SOS</button></form>` : ""}
     <div class="row"><a class="btn btn-ghost" target="_blank" rel="noopener" href="${gnowebUrl(`:incident/${inc.id}`)}">Open on gnoweb ↗</a></div>`;
   $("#modal").classList.remove("hidden");
@@ -570,7 +572,12 @@ function fmtTime(unix) { return new Date(unix * 1000).toLocaleString([], { dateS
 function firstLine(s) { const m = /(?:panic|Msg Traces:[\s\S]*?-)\s*([^\n]+)/.exec(s || ""); return (m ? m[1] : (s || "").split("\n")[0]).trim(); }
 function cleanErr(s) { const m = /panic: ([^\n]+)/.exec(s); return m ? m[1] : s; }
 function statusLabel(s) { return { active: "SOS active", help_coming: "Help on the way", safe: "Safe" }[s] || s; }
-function actorLabel(e, inc) { return e.actor === inc.owner ? inc.alias || short(inc.owner) : e.kind === "ack" ? "Guardian " + short(e.actor) : "Relayer " + short(e.actor); }
+function actorLabel(e, inc, guardians = []) {
+  if (e.actor === inc.owner) return inc.alias || short(inc.owner);
+  const g = guardians.find((x) => x.address === e.actor);
+  if (g) return `Guardian ${g.label || short(e.actor)}`;
+  return e.kind === "ack" ? "Guardian " + short(e.actor) : "Relayer " + short(e.actor);
+}
 function gnowebUrl(sub) { return `${CONFIG.gnoweb}${CONFIG.pkgPath.replace(/^gno\.land/, "")}${sub}`; }
 function notify(title, body) {
   navigator.vibrate?.([300, 100, 300]);

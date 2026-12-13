@@ -4,6 +4,7 @@
 #
 #   PKG=gno.land/r/<addr>/gibbor NET=testnet ./scripts/demo-seed.sh
 #   PKG=gno.land/r/dev/gibbor ./scripts/demo-seed.sh          # local gnodev
+#   ./scripts/demo-seed.sh escalate   # later: Luis escalates Ana's overdue safe walk
 #
 # Keys (OWNER=ana, GUARDIAN=luis, DEVICE=device by default) must exist in
 # gnokey's keybase (GNOKEY_HOME, default ~/.config/gno) with an empty password,
@@ -43,6 +44,12 @@ GUARDIAN_ADDR=$(addr_of "$GUARDIAN")
 DEVICE_ADDR=$(addr_of "$DEVICE")
 echo "owner=$OWNER_ADDR guardian=$GUARDIAN_ADDR device=$DEVICE_ADDR"
 
+if [[ "${1:-}" == "escalate" ]]; then
+  # Run once Ana's safe walk is past its deadline (5 min after seeding).
+  call "$GUARDIAN" EscalateWalk "$OWNER_ADDR"
+  exit 0
+fi
+
 LAT="19.4326077"; LON="-99.1332080"
 SALT=$(head -c 18 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')
 COMMIT=$(sha "gibbor-loc:v1|$LAT|$LON|$SALT")
@@ -68,6 +75,11 @@ call "$OWNER"    MarkSafe "$ID" "Luis arrived. I'm safe."
 # A second, still-open SOS so the live board shows an active one.
 call "$DEVICE"   TriggerSOSFor "$OWNER_ADDR" "" "Pressed the key-fob twice"
 call "$OWNER"    Notarize document "$(sha "police-report-$SALT")" "Police report #4471"
+
+# Safe walks: one finished, one still running (overdue 5 min after seeding).
+call "$OWNER"    StartWalk 15 "" "Library to the bus stop"
+call "$OWNER"    CheckIn "Home, thanks!"
+call "$DEVICE"   StartWalkFor "$OWNER_ADDR" 5 "$COMMIT" "Night shift done, walking to the metro"
 
 echo "✔ done — open the realm in gnoweb: ${PKG#gno.land}"
 echo "  salt used for the location seal (keep it to re-verify): $SALT"

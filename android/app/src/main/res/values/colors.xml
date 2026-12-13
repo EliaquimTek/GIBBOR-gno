@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_bg">#0B1046</color>
+
+    <!-- GIBBOR · tokens de sistema (ventana, splash, barras) -->
+    <color name="gibbor_background">#F5F5F7</color>
+    <color name="gibbor_surface">#FFFFFF</color>
+</resources>

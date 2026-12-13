@@ -123,25 +123,20 @@ func ClearRelayer(cur realm) {
 // to reveal them). note is optional and PUBLIC. Returns the incident id.
 func TriggerSOS(cur realm, locationCommit, note string) string {
 	owner := cur.Previous().Address()
-	return triggerSOS(owner, owner, locationCommit, note)
+	return triggerSOS(owner, owner, locationCommit, note, "")
 }
 
 // TriggerSOSFor is TriggerSOS sent by the owner's authorised relayer.
 func TriggerSOSFor(cur realm, owner address, locationCommit, note string) string {
 	relayer := cur.Previous().Address()
 	assertRelayer(owner, relayer)
-	return triggerSOS(owner, relayer, locationCommit, note)
+	return triggerSOS(owner, relayer, locationCommit, note, "via relayer")
 }
 
-func triggerSOS(owner, actor address, locationCommit, note string) string {
-	commit := ""
-	if strings.TrimSpace(locationCommit) != "" {
-		c, ok := evidence.NormalizeHash(locationCommit)
-		if !ok {
-			panic("locationCommit must be a sha256 hex digest (or empty)")
-		}
-		commit = c
-	}
+// triggerSOS opens an incident. via describes how it was raised when the
+// actor is not the owner ("via relayer", "missed safe-walk check-in").
+func triggerSOS(owner, actor address, locationCommit, note, via string) string {
+	commit := normalizeCommit(locationCommit)
 	note = cleanText(note, MaxNoteLen, "note")
 
 	u := getOrCreateUser(owner)
@@ -163,8 +158,8 @@ func triggerSOS(owner, actor address, locationCommit, note string) string {
 	if commit != "" {
 		text += " · location sealed"
 	}
-	if actor != owner {
-		text += " · via relayer"
+	if via != "" {
+		text += " · " + via
 	}
 	inc.addEntry(actor, "sos", text)
 
@@ -368,6 +363,18 @@ func protectingList(g address) *addrList {
 	l := &addrList{}
 	protecting.Set(g.String(), l)
 	return l
+}
+
+// normalizeCommit validates an optional location commitment.
+func normalizeCommit(locationCommit string) string {
+	if strings.TrimSpace(locationCommit) == "" {
+		return ""
+	}
+	c, ok := evidence.NormalizeHash(locationCommit)
+	if !ok {
+		panic("locationCommit must be a sha256 hex digest (or empty)")
+	}
+	return c
 }
 
 func assertRelayer(owner, relayer address) {

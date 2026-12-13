@@ -51,6 +51,11 @@ func StatsJSON() string {
 	b.num("anchored", int64(a))
 	b.num("people", int64(p))
 	b.num("responses", int64(r))
+	wt, wr, wa, we := WalkStats()
+	b.num("walks", int64(wt))
+	b.num("walks_running", int64(wr))
+	b.num("walks_arrived", int64(wa))
+	b.num("walks_escalated", int64(we))
 	b.close()
 	return b.String()
 }
@@ -105,6 +110,17 @@ func UserJSON(addr address) string {
 		b.str("relayer", u.Relayer.String())
 		b.num("active", int64(u.Active))
 		b.num("notarized", int64(u.Notarized))
+		b.num("walks", int64(u.Walks))
+		b.key("walk")
+		if w, running := currentWalk(addr); running {
+			var wb jsonBuilder
+			wb.open()
+			writeWalk(&wb, w)
+			wb.close()
+			b.raw(wb.String())
+		} else {
+			b.raw("null")
+		}
 		b.key("guardians")
 		b.raw("[")
 		for i, g := range u.Guardians {

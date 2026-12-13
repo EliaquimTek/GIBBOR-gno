@@ -30,6 +30,11 @@ func reset() {
 	lastIncidentID = 0
 	openIncidents = 0
 	totalResponses = 0
+	walks = avl.NewTree()
+	openWalks = avl.NewTree()
+	lastWalkID = 0
+	walkArrivals = 0
+	walkEscalations = 0
 }
 
 func TestFullEmergencyFlow(cur realm, t *testing.T) {

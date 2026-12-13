@@ -17,7 +17,8 @@ import (
 //	:incident/<id>      incident page: status, evidence, timeline, actions
 //	:verify             verify form · :verify/<sha256> or :verify?hash=<sha256>
 //	:user/<address>     profile: guardians, relayer, incidents
-//	:inbox/<address>    guardian inbox: open SOS of the people you protect
+//	:inbox/<address>    guardian inbox: open SOS and safe walks of the people you protect
+//	:walk/<id>          safe walk page: deadline, check-in, escalation
 //	:me?address=<addr>  shortcut form target that redirects to the profile
 //	:build              how other realms can build on Gibbor
 func Render(path string) string {
@@ -45,6 +46,10 @@ func Render(path string) string {
 			return renderInbox(parts[1])
 		}
 		return renderInbox(query.Get("address"))
+	case "walk":
+		if len(parts) == 2 {
+			return renderWalk(parts[1])
+		}
 	case "build":
 		return renderBuild()
 	}
@@ -76,12 +81,19 @@ func renderHome() string {
 	b.WriteString("</gno-columns>\n\n")
 
 	b.WriteString("<gno-button href=\"" + txlink.Call("TriggerSOS") + "\" label=\"Raise an SOS\" variant=\"caution\" /> ")
+	b.WriteString("<gno-button href=\"" + txlink.Call("StartWalk", "minutes", "20") + "\" label=\"Start a safe walk\" variant=\"primary\" /> ")
 	b.WriteString("<gno-button href=\"" + txlink.Call("AddGuardian") + "\" label=\"Add a guardian\" variant=\"outline\" /> ")
 	b.WriteString("<gno-button href=\"" + link("verify") + "\" label=\"Verify a file\" variant=\"outline\" /> ")
 	b.WriteString("<gno-button href=\"" + txlink.Call("Notarize", "kind", "document") + "\" label=\"Notarize a file\" variant=\"outline\" />\n\n")
 
 	b.WriteString("## <gno-icon name=\"activity\" /> Live board\n\n")
 	b.WriteString(incidentTable(recentIncidents(10)))
+
+	wt, wr, wa, we := WalkStats()
+	b.WriteString("\n## <gno-icon name=\"map-pin\" /> Safe walks\n\n")
+	b.WriteString("Start a check-in timer before you walk home. Check in when you arrive — or, if you don't, your guardians see you **overdue** and can escalate it to an SOS for you. No button press needed when you can't press one.\n\n")
+	b.WriteString(walkTable(runningWalks(10)))
+	b.WriteString("\n*" + strconv.Itoa(wt) + " walks started · " + strconv.Itoa(wr) + " running · " + strconv.Itoa(wa) + " arrived · " + strconv.Itoa(we) + " escalated*\n")
 
 	b.WriteString("\n## <gno-icon name=\"user\" /> Open your space\n\n")
 	b.WriteString("<gno-columns>\n")
@@ -92,10 +104,11 @@ func renderHome() string {
 
 	b.WriteString("## <gno-icon name=\"zap\" /> How it works\n\n")
 	b.WriteString("1. **Build your circle.** Add up to " + strconv.Itoa(MaxGuardians) + " guardians — family, friends, a campus security desk. They see your SOS in their inbox the moment it is on chain.\n")
-	b.WriteString("2. **Press SOS.** From gnoweb, the web app, the Android app or the ESP32 key-fob. Your phone computes a *salted* SHA-256 of your GPS position and seals it in the incident — public chain, private location.\n")
-	b.WriteString("3. **Record.** The phone films with the rear camera and records audio. When it stops, only the file's SHA-256 goes on chain. The file stays with you.\n")
-	b.WriteString("4. **Guardians answer.** Each response (\"on my way\", \"called 911\") is a signed, timestamped transaction on your incident's timeline.\n")
-	b.WriteString("5. **Prove it, any time.** A lawyer, a judge or a journalist drops the file into the verifier: if its hash matches, it existed — unmodified — at that block. Reveal your location only if *you* decide to; the realm checks it against the seal.\n\n")
+	b.WriteString("2. **Walking somewhere alone? Start a safe walk.** Check in when you arrive. If you don't, your guardians see you overdue and one tap turns it into an SOS — even if your phone is gone.\n")
+	b.WriteString("3. **Press SOS.** From gnoweb, the web app, the Android app or the ESP32 key-fob. Your phone computes a *salted* SHA-256 of your GPS position and seals it in the incident — public chain, private location.\n")
+	b.WriteString("4. **Record.** The phone films with the rear camera and records audio. When it stops, only the file's SHA-256 goes on chain. The file stays with you.\n")
+	b.WriteString("5. **Guardians answer.** Each response (\"on my way\", \"called 911\") is a signed, timestamped transaction on your incident's timeline.\n")
+	b.WriteString("6. **Prove it, any time.** A lawyer, a judge or a journalist drops the file into the verifier: if its hash matches, it existed — unmodified — at that block. Reveal your location only if *you* decide to; the realm checks it against the seal.\n\n")
 
 	b.WriteString("> [!TIP] Privacy by design\n")
 	b.WriteString("> No video, audio or raw coordinates are ever written on chain — only fingerprints and a salted location commitment. Notes are optional and public, so keep them short (\"walking home\", \"taxi plate ABC-123\").\n\n")
@@ -252,6 +265,17 @@ func renderUser(addrStr string) string {
 	}
 	b.WriteString("<gno-form exec=\"AddGuardian\">\n  <gno-input name=\"guardian\" placeholder=\"Guardian g1… address\" required=\"true\" />\n  <gno-input name=\"label\" placeholder=\"Mom · Roommate · Campus security\" />\n</gno-form>\n\n")
 
+	b.WriteString("## <gno-icon name=\"map-pin\" /> Safe walk\n\n")
+	if w, running := currentWalk(a); running {
+		b.WriteString(walkAlert(w))
+		b.WriteString("<gno-button href=\"" + txlink.Call("CheckIn", "message", "Arrived safely") + "\" label=\"I arrived — check in\" variant=\"success\" /> ")
+		b.WriteString("<gno-button href=\"" + txlink.Call("ExtendWalk", "minutes", "10") + "\" label=\"+10 min\" variant=\"outline\" /> ")
+		b.WriteString("<gno-button href=\"" + link("walk/"+w.IDString()) + "\" label=\"Open walk #" + w.IDString() + "\" variant=\"outline\" />\n\n")
+	} else {
+		b.WriteString("No walk running. Going somewhere alone? Set a timer — if you don't check in, your guardians will know.\n\n")
+		b.WriteString("<gno-form exec=\"StartWalk\">\n  <gno-input name=\"minutes\" type=\"number\" value=\"20\" description=\"Minutes until you check in (5–240)\" />\n  <gno-input name=\"locationCommit\" placeholder=\"optional: salted sha256 of your position\" />\n  <gno-input name=\"note\" placeholder=\"Walking home from the library (public)\" />\n</gno-form>\n\n")
+	}
+
 	b.WriteString("## <gno-icon name=\"smartphone\" /> Device relayer\n\n")
 	if ok && u.Relayer != "" {
 		b.WriteString("Authorised relayer: `" + u.Relayer.String() + "` — it may raise SOS, seal evidence and close incidents for you, but can never change your guardians. [Revoke](" + txlink.Call("ClearRelayer") + ")\n\n")
@@ -288,11 +312,31 @@ func renderInbox(addrStr string) string {
 	b.WriteString("# <gno-icon name=\"bell\" /> Guardian inbox\n\n")
 	b.WriteString("For `" + a.String() + "`\n\n")
 	open := inboxFor(a, true)
-	if len(open) == 0 {
+	watch := watchFor(a)
+	overdue := 0
+	for _, w := range watch {
+		if w.IsOverdue() {
+			overdue++
+		}
+	}
+	if len(open) == 0 && overdue == 0 {
 		b.WriteString("> [!SUCCESS] All quiet\n> Nobody you protect needs help right now.\n\n")
-	} else {
+	}
+	if len(open) > 0 {
 		b.WriteString("> [!CAUTION] " + strconv.Itoa(len(open)) + " open SOS\n> Someone who trusts you needs help. Open the incident and answer.\n\n")
 		b.WriteString(incidentTable(open))
+	}
+	if len(watch) > 0 {
+		b.WriteString("\n## <gno-icon name=\"map-pin\" /> Safe walks you are watching\n\n")
+		for _, w := range watch {
+			if !w.IsOverdue() {
+				continue
+			}
+			b.WriteString("> [!CAUTION] " + plainName(w.Owner) + " missed a check-in\n")
+			b.WriteString("> Their safe walk was due " + fmtAgo(w.Due) + ". Try to reach them. If you can't, escalate: it raises an SOS for them right now.\n\n")
+			b.WriteString("<gno-form exec=\"EscalateWalk\">\n  <gno-input name=\"owner\" value=\"" + w.Owner.String() + "\" description=\"Escalate the walk of " + plainName(w.Owner) + " to an SOS\" readonly=\"true\" />\n</gno-form>\n\n")
+		}
+		b.WriteString(walkTable(watch))
 	}
 	var people []address
 	if v := protecting.Get(a.String()); v != nil {
@@ -311,15 +355,60 @@ func renderInbox(addrStr string) string {
 	return b.String()
 }
 
+func renderWalk(idStr string) string {
+	w, ok := getWalkByIDString(idStr)
+	if !ok {
+		return header("Safe walk") + "> [!WARNING]\n> This safe walk does not exist.\n\n" + backHome()
+	}
+	var b strings.Builder
+	sid := w.IDString()
+	b.WriteString("# <gno-icon name=\"map-pin\" /> Safe walk #" + sid + " · " + w.Badge() + "\n\n")
+	b.WriteString(walkAlert(w))
+
+	b.WriteString("| Safe walk | #" + sid + " |\n|---|---|\n")
+	b.WriteString("| **Person** | " + userLink(w.Owner) + " |\n")
+	b.WriteString("| **Started** | " + fmtTime(w.Started) + " · block " + strconv.FormatInt(w.StartedHeight, 10) + " |\n")
+	b.WriteString("| **Check-in due** | " + fmtTime(w.Due) + extensionsNote(w) + " |\n")
+	if w.Note != "" {
+		b.WriteString("| **Note** | " + cell(w.Note) + " |\n")
+	}
+	if w.LocationCommit != "" {
+		b.WriteString("| **Starting point** | 🔒 sealed · commitment `" + evidence.ShortHash(w.LocationCommit) + "` |\n")
+	}
+	if !w.IsOpen() {
+		b.WriteString("| **Ended** | " + fmtTime(w.Ended) + " by " + actorOfWalk(w, w.EndedBy) + " — " + cell(w.EndNote) + " |\n")
+	}
+	if w.Incident != 0 {
+		iid := strconv.FormatUint(w.Incident, 10)
+		b.WriteString("| **SOS** | [#" + iid + "](" + link("incident/"+iid) + ") |\n")
+	}
+	b.WriteString("\n")
+
+	if w.IsOpen() {
+		b.WriteString("## <gno-icon name=\"user\" /> Walker\n\n")
+		b.WriteString("<gno-button href=\"" + txlink.Call("CheckIn", "message", "Arrived safely") + "\" label=\"I arrived — check in\" variant=\"success\" /> ")
+		b.WriteString("<gno-button href=\"" + txlink.Call("ExtendWalk", "minutes", "10") + "\" label=\"+10 min\" variant=\"outline\" />\n\n")
+		b.WriteString("## <gno-icon name=\"users\" /> Guardians\n\n")
+		if w.IsOverdue() {
+			b.WriteString("The walker missed the deadline. Escalating raises an SOS for them right now, with the same sealed starting point.\n\n")
+		} else {
+			b.WriteString("Escalation unlocks automatically once the deadline passes (" + fmtUntil(w.Due) + ").\n\n")
+		}
+		b.WriteString("<gno-form exec=\"EscalateWalk\">\n  <gno-input name=\"owner\" value=\"" + w.Owner.String() + "\" description=\"Walker\" readonly=\"true\" />\n</gno-form>\n\n")
+	}
+	b.WriteString("---\n\n" + backHome())
+	return b.String()
+}
+
 func renderBuild() string {
 	var b strings.Builder
 	b.WriteString(header("Build on Gibbor"))
 	b.WriteString("Gibbor is two composable pieces:\n\n")
 	b.WriteString("- **`p/…/evidence`** — a pure package: SHA-256 validation, salted location commitments (`CommitLocation` / `VerifyLocation`) and display helpers. Import it in any realm that needs tamper-evident data.\n")
 	b.WriteString("- **this realm** — exposes read-only functions any realm or client can call:\n\n")
-	b.WriteString("```go\nIsAnchored(hash string) bool\nAnchoredAt(hash string) (height, unix int64, found bool)\nIsGuardianOf(owner, guardian address) bool\nStats() (incidents, open, anchored, people, responses int)\nVerifyJSON(hash string) string\nIncidentJSON(id string) string\nUserJSON(addr address) string\nInboxJSON(guardian address) string\nRecentJSON(n int) string\n```\n\n")
-	b.WriteString("Ideas: an insurance realm that pays out only on anchored evidence; a newsroom DAO that rewards verified footage; a campus security dashboard reading `InboxJSON`.\n\n")
-	b.WriteString("Events emitted for indexers: `SOS`, `EvidenceAnchored`, `Notarized`, `GuardianResponded`, `LocationRevealed`, `Safe`, `GuardianAdded`, `GuardianRemoved`, `RelayerSet`, `RelayerCleared`.\n\n")
+	b.WriteString("```go\nIsAnchored(hash string) bool\nAnchoredAt(hash string) (height, unix int64, found bool)\nIsGuardianOf(owner, guardian address) bool\nStats() (incidents, open, anchored, people, responses int)\nWalkStats() (total, running, arrived, escalated int)\nVerifyJSON(hash string) string\nIncidentJSON(id string) string\nUserJSON(addr address) string\nInboxJSON(guardian address) string\nWatchJSON(guardian address) string\nWalkJSON(id string) string\nRecentJSON(n int) string\n```\n\n")
+	b.WriteString("Ideas: an insurance realm that pays out only on anchored evidence; a newsroom DAO that rewards verified footage; a campus security dashboard reading `InboxJSON` and `WatchJSON`; a bot that calls `EscalateWalk` the second a walk goes overdue.\n\n")
+	b.WriteString("Events emitted for indexers: `SOS`, `EvidenceAnchored`, `Notarized`, `GuardianResponded`, `LocationRevealed`, `Safe`, `WalkStarted`, `WalkExtended`, `WalkCompleted`, `WalkEscalated`, `GuardianAdded`, `GuardianRemoved`, `RelayerSet`, `RelayerCleared`.\n\n")
 	b.WriteString(backHome())
 	return b.String()
 }
@@ -348,6 +437,59 @@ func incidentTable(list []*Incident) string {
 		b.WriteString("| [#" + sid + "](" + link("incident/"+sid) + ") | " + inc.Status.Badge() + " | " + userLink(inc.Owner) + " | " + fmtClock(inc.Created) + " | " + strconv.Itoa(len(inc.Evidence)) + " | " + strconv.Itoa(len(inc.Responders)) + " |\n")
 	}
 	return b.String()
+}
+
+func walkTable(list []*Walk) string {
+	if len(list) == 0 {
+		return "*No safe walks running.*\n"
+	}
+	var b strings.Builder
+	b.WriteString("| Walk | Status | Person | Check-in due | Note |\n|---|---|---|---|---|\n")
+	for _, w := range list {
+		due := fmtUntil(w.Due)
+		if w.IsOverdue() {
+			due = "**" + fmtAgo(w.Due) + "**"
+		}
+		b.WriteString("| [#" + w.IDString() + "](" + link("walk/"+w.IDString()) + ") | " + w.Badge() + " | " + userLink(w.Owner) + " | " + due + " | " + cell(w.Note) + " |\n")
+	}
+	return b.String()
+}
+
+func walkAlert(w *Walk) string {
+	switch w.State() {
+	case "overdue":
+		return "> [!CAUTION] Missed check-in\n> " + plainName(w.Owner) + " should have checked in " + fmtAgo(w.Due) + ". Guardians can escalate this walk to an SOS.\n\n"
+	case WalkArrived:
+		return "> [!SUCCESS] Arrived\n> " + plainName(w.Owner) + " checked in " + fmtAgo(w.Ended) + ".\n\n"
+	case WalkEscalated:
+		return "> [!WARNING] Escalated\n> This walk became SOS #" + strconv.FormatUint(w.Incident, 10) + " when the check-in was missed.\n\n"
+	}
+	return "> [!INFO] On the way\n> " + plainName(w.Owner) + " is walking. Check-in is due " + fmtUntil(w.Due) + ".\n\n"
+}
+
+func extensionsNote(w *Walk) string {
+	if w.Extensions == 0 {
+		return ""
+	}
+	return " (extended " + strconv.Itoa(w.Extensions) + "×)"
+}
+
+func actorOfWalk(w *Walk, a address) string {
+	if a == w.Owner {
+		return userLink(a)
+	}
+	if u, ok := getUser(w.Owner); ok && a == u.Relayer {
+		return "relayer of " + userLink(w.Owner)
+	}
+	return "guardian " + userLink(a)
+}
+
+// plainName is a display name without markdown links (safe inside alerts).
+func plainName(a address) string {
+	if u, ok := getUser(a); ok && u.Alias != "" {
+		return sanitize.InlineText(u.Alias)
+	}
+	return evidence.ShortAddr(a.String())
 }
 
 func alertFor(inc *Incident) string {
@@ -472,6 +614,14 @@ func fmtClock(t time.Time) string {
 
 func fmtAgo(t time.Time) string {
 	return fmtDuration(time.Now().Sub(t)) + " ago"
+}
+
+func fmtUntil(t time.Time) string {
+	d := t.Sub(time.Now())
+	if d <= 0 {
+		return "now"
+	}
+	return "in " + fmtDuration(d)
 }
 
 func fmtDuration(d time.Duration) string {

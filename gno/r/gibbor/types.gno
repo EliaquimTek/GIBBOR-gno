@@ -74,6 +74,7 @@ type User struct {
 	Incidents []uint64
 	Active    int
 	Notarized int
+	Walks     int // safe walks started
 }
 
 func (u *User) guardianIndex(g address) int {

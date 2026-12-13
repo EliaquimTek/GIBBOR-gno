@@ -1,0 +1,13 @@
+{
+  "name": "gibbor-relayer",
+  "version": "1.0.0",
+  "description": "Relays SOS and evidence from the Gibbor Android app / ESP32 panic button to the Gibbor realm on Gno.land",
+  "main": "src/server.js",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/seal.test.js"
+  }
+}

@@ -39,7 +39,7 @@ Social Impact, Safety, Gno.land, Realm, Notarization, Privacy, PWA, IoT
 - Package: https://onyx.testnets.gno.land/p/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/evidence
 - Web app: https://eliaquimtek.github.io/GIBBOR-gno/web/
 - Repo: https://github.com/EliaquimTek/GIBBOR-gno
-- Demo video: https://youtu.be/...
+- Demo video: https://youtu.be/CbyIOurpm8w
 
 ---
 

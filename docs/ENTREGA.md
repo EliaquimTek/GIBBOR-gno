@@ -35,7 +35,7 @@ Gibbor turns a phone, a $4 Bluetooth panic button or gnoweb itself into an SOS t
 Social Impact, Safety, Gno.land, Realm, Notarization, Privacy, PWA, IoT
 
 ## Links
-- Realm (Onyx): https://onyx.testnets.gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor
+- Realm (Onyx): https://onyx.testnets.gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor/v2
 - Package: https://onyx.testnets.gno.land/p/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/evidence
 - Web app: https://eliaquimtek.github.io/GIBBOR-gno/web/
 - Repo: https://github.com/EliaquimTek/GIBBOR-gno

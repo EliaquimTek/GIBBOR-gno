@@ -6,7 +6,7 @@
 #   KEY=mykey REMOTE=http://127.0.0.1:26657 CHAINID=dev NET=local ./scripts/deploy.sh
 #
 # gnokey asks for the key's password (set GNOKEY_PASSWORD to skip the prompt).
-# Optional: NS=<namespace> (defaults to the key's g1 address), SUFFIX=v2 to
+# Optional: NS=<namespace> (defaults to the key's g1 address), SUFFIX=/v2 to
 # publish a new version next to an old one (packages are immutable on chain).
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Realm (mainnet)** | `gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor` · *deploying Dec 16–17* |
+| **Realm (mainnet)** | [gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor](https://gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor) · package [evidence](https://gno.land/p/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/evidence) |
 | **Realm (Onyx testnet)** | [onyx.testnets.gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor/v2](https://onyx.testnets.gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor/v2) |
 | **Package** | `gno.land/p/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/evidence` |
 | **Web app** | [eliaquimtek.github.io/GIBBOR-gno](https://eliaquimtek.github.io/GIBBOR-gno/) |

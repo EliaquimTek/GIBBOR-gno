@@ -14,7 +14,7 @@ export const NETWORKS = {
     chainId: "gnoland-1",
     rpc: "https://rpc.gno.land:443",
     gnoweb: "https://gno.land",
-    pkgPath: "gno.land/r/REPLACE_WITH_YOUR_ADDRESS/gibbor", // @mainnet
+    pkgPath: "gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor", // @mainnet
   },
   testnet: {
     label: "Testnet",

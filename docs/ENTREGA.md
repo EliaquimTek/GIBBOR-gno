@@ -54,8 +54,8 @@ Social Impact, Safety, Gno.land, Realm, Notarization, Privacy, PWA, IoT
 - [ ] Repo **nuevo** público con README; links del README actualizados.
 - [ ] Video subido (YouTube no listado), ≤ 3 min, se escucha bien.
 - [ ] Nombre del proyecto sin prefijo "Gno".
-- [ ] Enviado antes del **15 dic 19:00 (hora centro de México)** para entrar al segundo lote de GNOT de mainnet; fecha límite final **17 dic 19:00**.
-- [ ] Después de desplegar en mainnet, agrega al inicio de *BUIDL Details*:
+- [x] Enviado antes del **15 dic 19:00 (hora centro de México)** para entrar al segundo lote de GNOT de mainnet; fecha límite final **17 dic 19:00**.
+- [x] Desplegado en mainnet el 16 dic (bloques 2333932 y 2333934). Después de desplegar, agrega al inicio de *BUIDL Details*:
   `Mainnet deployment link: https://gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor`
   `Mainnet realm or package path: gno.land/r/g1z5trycum6hhq253xddmpsj8ec20mt2ql8pc8jt/gibbor`
 - [ ] Después: invita a gente a usarlo (premio de retención).
